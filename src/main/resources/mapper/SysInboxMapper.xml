@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="online.wangzetong.email.mapper.SysInboxMapper">
+    <resultMap id="BaseResultMap" type="online.wangzetong.email.entity.SysInbox">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="resend_inbox_id" property="resendInboxId"/>
+        <result column="email_address" property="emailAddress"/>
+        <result column="name" property="name"/>
+        <result column="from_name" property="fromName"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT * FROM sys_inbox WHERE user_id = #{userId} ORDER BY id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM sys_inbox WHERE id = #{id}
+    </select>
+
+    <select id="selectByUserIdAndEmail" resultMap="BaseResultMap">
+        SELECT * FROM sys_inbox WHERE user_id = #{userId} AND email_address = #{emailAddress} LIMIT 1
+    </select>
+
+    <select id="selectByUserIdAndResendId" resultMap="BaseResultMap">
+        SELECT * FROM sys_inbox WHERE user_id = #{userId} AND resend_inbox_id = #{resendInboxId} LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="online.wangzetong.email.entity.SysInbox" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_inbox (user_id, resend_inbox_id, email_address, name, from_name)
+        VALUES (#{userId}, #{resendInboxId}, #{emailAddress}, #{name}, #{fromName})
+    </insert>
+
+    <delete id="deleteByIdAndUserId">
+        DELETE FROM sys_inbox WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+</mapper>

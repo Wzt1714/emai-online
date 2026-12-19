@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.1.1"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.1.1 http://maven.apache.org/xsd/assembly-2.1.1.xsd">
+    <!-- assembly id 会作为 zip 文件名后缀：emai-online-deploy.zip -->
+    <id>deploy</id>
+    <formats>
+        <format>zip</format>
+    </formats>
+    <!-- zip 内顶层目录：emai-online-deploy/ -->
+    <includeBaseDirectory>true</includeBaseDirectory>
+    <baseDirectory>emai-online-deploy</baseDirectory>
+
+    <files>
+        <!-- Spring Boot 可执行 JAR（由 spring-boot-maven-plugin repackage 生成） -->
+        <file>
+            <source>target/emai-online.jar</source>
+            <outputDirectory>/</outputDirectory>
+            <destName>emai-online.jar</destName>
+        </file>
+        <!-- 配置模板：部署时可放入 config/ 作为外部配置覆盖 JAR 内置配置 -->
+        <file>
+            <source>src/main/resources/application.yml</source>
+            <outputDirectory>/</outputDirectory>
+            <destName>application.yml</destName>
+        </file>
+        <!-- 建表脚本：spring.sql.init.mode=never，需手动导入 -->
+        <file>
+            <source>src/main/resources/schema.sql</source>
+            <outputDirectory>/</outputDirectory>
+            <destName>schema.sql</destName>
+        </file>
+        <!-- 项目说明、原理流程与安装部署文档 -->
+        <file>
+            <source>README.MD</source>
+            <outputDirectory>/</outputDirectory>
+            <destName>README.MD</destName>
+        </file>
+    </files>
+
+    <fileSets>
+        <!-- 启动脚本需要可执行权限 -->
+        <fileSet>
+            <directory>deploy</directory>
+            <outputDirectory>/</outputDirectory>
+            <includes>
+                <include>start.sh</include>
+            </includes>
+            <fileMode>0755</fileMode>
+        </fileSet>
+        <!-- systemd 服务文件普通权限即可 -->
+        <fileSet>
+            <directory>deploy</directory>
+            <outputDirectory>/</outputDirectory>
+            <includes>
+                <include>emai-online.service</include>
+            </includes>
+            <fileMode>0644</fileMode>
+        </fileSet>
+    </fileSets>
+</assembly>

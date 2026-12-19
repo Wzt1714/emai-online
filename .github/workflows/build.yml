@@ -1,0 +1,91 @@
+name: Build & Release
+
+on: push
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: 编译前端与后端
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: vue3/package-lock.json
+
+      - name: 安装 JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+
+      - name: 安装前端依赖
+        working-directory: vue3
+        run: npm ci
+
+      - name: 编译 Vue 前端
+        working-directory: vue3
+        run: npm run build
+
+      - name: 脱敏（源码配置）
+        run: bash scripts/desensitize.sh src deploy vue3/src
+
+      - name: 编译后端（Spring Boot）
+        run: mvn -B -ntp clean package -DskipTests
+
+      - name: 整理发布产物
+        run: |
+          set -e
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="dev"
+          fi
+          rm -rf release
+          mkdir -p release/emai-online-deploy
+          cp target/emai-online.jar release/emai-online-deploy/
+          cp src/main/resources/application.yml release/emai-online-deploy/
+          cp src/main/resources/schema.sql release/emai-online-deploy/
+          cp README.MD release/emai-online-deploy/
+          cp deploy/start.sh deploy/emai-online.service release/emai-online-deploy/
+          chmod +x release/emai-online-deploy/start.sh
+          cp target/emai-online-deploy.zip "release/emai-online-deploy-${TAG}.zip"
+          cp -r src/main/resources/static release/frontend
+          (cd release && zip -qr "emai-online-frontend-${TAG}.zip" frontend)
+          (cd release && tar czf "emai-online-backend-${TAG}.tar.gz" emai-online-deploy)
+          rm -rf release/frontend release/emai-online-deploy
+
+      - name: 脱敏（发布产物）
+        run: bash scripts/desensitize.sh release
+
+      - name: 检查敏感信息残留
+        run: |
+          set -e
+          if grep -rIE 're_[A-Za-z0-9_-]{16,}|whsec_[A-Za-z0-9_-]{16,}|access_token=[A-Za-z0-9_-]{16,}' \
+              --include='*.yml' --include='*.yaml' --include='*.sh' --include='*.service' --include='*.MD' \
+              src deploy vue3/src | grep -v 'REDACTED'; then
+            echo "::error::检测到疑似真实凭证，请检查脱敏规则"
+            exit 1
+          fi
+
+      - name: 上传到 GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: release/*
+          generate_release_notes: true

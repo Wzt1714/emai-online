@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="online.wangzetong.email.mapper.SysWebhookConfigMapper">
+    <resultMap id="BaseResultMap" type="online.wangzetong.email.entity.SysWebhookConfig">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="resend_webhook_id" property="resendWebhookId"/>
+        <result column="endpoint" property="endpoint"/>
+        <result column="events" property="events"/>
+        <result column="signing_secret" property="signingSecret"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT * FROM sys_webhook_config WHERE user_id = #{userId} ORDER BY id DESC
+    </select>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM sys_webhook_config WHERE id = #{id} LIMIT 1
+    </select>
+
+    <select id="selectByUserIdAndResendId" resultMap="BaseResultMap">
+        SELECT * FROM sys_webhook_config WHERE user_id = #{userId} AND resend_webhook_id = #{resendWebhookId} LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="online.wangzetong.email.entity.SysWebhookConfig" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_webhook_config (user_id, resend_webhook_id, endpoint, events, signing_secret, status)
+        VALUES (#{userId}, #{resendWebhookId}, #{endpoint}, #{events}, #{signingSecret}, #{status})
+    </insert>
+
+    <update id="update" parameterType="online.wangzetong.email.entity.SysWebhookConfig">
+        UPDATE sys_webhook_config
+        SET endpoint = #{endpoint}, events = #{events}, status = #{status}
+        WHERE id = #{id} AND user_id = #{userId}
+    </update>
+
+    <update id="updateSigningSecret">
+        UPDATE sys_webhook_config SET signing_secret = #{signingSecret}
+        WHERE user_id = #{userId} AND resend_webhook_id = #{resendWebhookId}
+    </update>
+
+    <delete id="deleteByIdAndUserId">
+        DELETE FROM sys_webhook_config WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+</mapper>

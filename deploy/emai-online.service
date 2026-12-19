@@ -1,0 +1,21 @@
+[Unit]
+Description=emai-online Web Mail Service
+Documentation=file:///opt/emai-online/README.MD
+After=network.target
+
+[Service]
+Type=simple
+User=emai
+Group=emai
+WorkingDirectory=/opt/emai-online
+ExecStart=/usr/bin/java -Xms256m -Xmx512m -jar /opt/emai-online/emai-online.jar
+Restart=on-failure
+RestartSec=10
+SyslogIdentifier=emai-online
+# systemd 240+ 可将控制台/JVM 输出写入文件；应用业务日志由 Log4j2 写入 WorkingDirectory/log
+# 老版本请注释下面两行，控制台输出将进入 journal，用 journalctl -u emai-online 查看
+StandardOutput=append:/var/log/emai-online/app.log
+StandardError=append:/var/log/emai-online/error.log
+
+[Install]
+WantedBy=multi-user.target
